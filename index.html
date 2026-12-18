@@ -1922,7 +1922,7 @@ async function syncNow(){
  syncing=true;setSync('⏳ ஒத்திசைக்கிறது...');
  try{
   const r=await fetch(S.url+(S.url.includes('?')?'&':'?')+'action=load&t='+Date.now());
-  const j=await r.json();if(!j.ok)throw new Error('load');
+  const j=await r.json();if(!j.ok)throw new Error('load:'+(j.error||''));
   const m={};(j.recs||[]).forEach(x=>m[x.id]=x);
   const L={};S.recs.forEach(x=>L[x.id]=x);
   const out=[],push=[];
@@ -1937,9 +1937,9 @@ async function syncNow(){
   persist();renderAll();
   if(push.length||pushCfg){
    const p=await fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'upsert',recs:push,cfg:pushCfg?S.cfg:null,cts:S.cts||0})});
-   const pj=await p.json();if(!pj.ok)throw new Error('push')}
+   const pj=await p.json();if(!pj.ok)throw new Error('push:'+(pj.error||''))}
   setSync('✅ ஒத்திசைந்தது '+new Date().toLocaleTimeString('ta-IN',{hour:'2-digit',minute:'2-digit'}))
- }catch(e){setSync('⚠ ஒத்திசைவு தோல்வி — தானாக மீண்டும் முயலும்')}
+ }catch(e){const m=String(e&&e.message||e);setSync('⚠ '+(/^(load|push):/.test(m)?'Sheet கோடு பிழை: '+m.slice(5,80):/Unexpected|JSON|token/i.test(m)?'Web app அணுகல் "Anyone" இல்லை / URL தவறு':'இணையம் அல்லது URL சரிபார்க்கவும்')+' — மீண்டும் முயலும்')}
  syncing=false;if(again){again=false;setTimeout(syncNow,500)}}
 
 function init(){if(!S.url){S.url='https://script.google.com/macros/s/AKfycbxLVP3YH4Cfspw-yFrxC8c8sZhXelsNDGm2FFavJgT54ZXwzAL5B42fx3gj1VY92I5o/exec';persist()}S.cfg=Object.assign({},DEFCFG,S.cfg||{});$('gas').value=S.url||'';fillCfg();renderAll();setSync(S.url?'☁ ஒத்திசைவு தயார்':'உள்ளூர் சேமிப்பு')}
