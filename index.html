@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>வண்டி வாடகை</title>
+<meta name="theme-color" content="#0369a1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="வண்டி வாடகை">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f0f6fa;--card:#fff;--tx:#17212b;--mut:#64748b;--pri:#0369a1;--ok:#16a34a;--bad:#dc2626;--bd:#d6e2ea}
+*{box-sizing:border-box;font-family:'Noto Sans Tamil',system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--tx);padding-bottom:70px}
+header{background:var(--pri);color:#fff;padding:12px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}#sync{font-size:12px;opacity:.9}
+.tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--bd);z-index:5}
+.tabs button{flex:1;padding:12px 4px;border:0;background:none;font-size:14px;color:var(--mut)}
+.tabs button.on{color:var(--pri);font-weight:700;border-top:3px solid var(--pri)}
+.page{display:none;padding:12px}.page.on{display:block}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;font-size:15px;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{padding:11px 14px;border:0;border-radius:10px;background:var(--pri);color:#fff;font-size:15px;font-weight:600}
+.btn.g{background:#475569}.btn.s{background:var(--ok)}.btn.r{background:var(--bad)}
+.btn.full{width:100%;margin-top:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.acts .btn{flex:1;min-width:90px}
+.hint{font-size:12px;color:var(--mut);margin-top:4px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}.chk input{width:auto}
+.top{display:flex;justify-content:space-between;gap:8px}.t{font-size:12px;color:var(--mut)}
+.rn{text-align:right;white-space:nowrap}.rn .amt{font-size:20px;font-weight:700;color:var(--pri)}
+.ac{border-left:5px solid var(--ok)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:10px 0}
+.sum div{background:#eaf4fa;border-radius:8px;padding:8px 4px}.sum small{display:block;font-size:11px;color:var(--mut)}.sum b{font-size:15px}
+.item{padding:10px 0;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;gap:8px}.item:last-child{border:0}
+.badge{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;background:#dcfce7;color:#166534}.badge.n{background:#fee2e2;color:#991b1b}
+.x{font-size:12px;background:none;border:0;padding:2px 8px 2px 0;color:var(--pri)}.x.d{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid var(--bd);padding:5px;text-align:left}th{background:#e1eff7}td.n,th.n{text-align:right}
+.empty{text-align:center;color:var(--mut);padding:18px}
+.md{position:fixed;inset:0;background:#0007;z-index:20;display:none;align-items:flex-end;justify-content:center}
+.mb{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+@media print{header,.tabs,.noprint,.md{display:none!important}.page{display:none!important}#rep{display:block!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>🛒 வண்டி வாடகை</h1><div id="sync">உள்ளூர் சேமிப்பு</div></header>
+
+<div class="page on" id="p1">
+  <div class="card">
+    <b>புதிய வாடகை</b>
+    <label>செல் நம்பர்</label>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="12" list="phl" placeholder="10 இலக்க எண்" oninput="onPhone()">
+    <datalist id="phl"></datalist>
+    <div class="hint" id="phInfo"></div>
+    <label>பெயர்</label><input id="name" placeholder="எடுப்பவர் பெயர்" oninput="this.dataset.auto='0'">
+    <label>குறிப்பு (விருப்பம்)</label><input id="note" placeholder="உதா: வண்டி எண் / இடம்">
+    <button class="btn s full" onclick="startRental()">▶ வண்டி கொடுத்தேன் (நேரம் தொடங்கு)</button>
+    <div class="hint">எடுக்கும் நேரம் இப்போதைய நேரமாக தானாக பதிவாகும்.</div>
+  </div>
+  <b style="margin-left:4px">நடப்பில் உள்ளவை</b>
+  <div id="act" style="margin-top:8px"></div>
+</div>
+
+<div class="page" id="p2">
+  <div class="card">
+    <div class="row"><div><label style="margin-top:0">தேதி</label><input type="date" id="hd" onchange="renderHist()"></div>
+    <div><label style="margin-top:0">தேடு</label><input id="hq" placeholder="பெயர் / செல்" oninput="renderHist()"></div></div>
+    <label class="chk"><input type="checkbox" id="hu" onchange="renderHist()"> பாக்கி உள்ளவை மட்டும்</label>
+    <button class="btn g full" onclick="clearF()" style="margin-top:8px">வடிகட்டி நீக்கு</button>
+  </div>
+  <div class="card" id="hist"></div>
+</div>
+
+<div class="page" id="p3">
+  <div class="card noprint">
+    <b>📊 ரிபோர்ட்</b>
+    <div class="row"><div><label>முதல்</label><input type="date" id="rFrom"></div><div><label>வரை</label><input type="date" id="rTo"></div></div>
+    <div class="acts"><button class="btn" onclick="renderReport()">காட்டு</button><button class="btn g" onclick="quick(0)">இன்று</button><button class="btn g" onclick="quick(7)">7 நாள்</button><button class="btn g" onclick="quick(30)">30 நாள்</button></div>
+  </div>
+  <div id="rep"></div>
+  <div class="acts noprint"><button class="btn s" onclick="waReport()">WhatsApp</button><button class="btn" onclick="window.print()">🖨 பிரிண்ட்</button><button class="btn g" onclick="csv()">CSV</button></div>
+</div>
+
+<div class="page" id="p4">
+  <div class="card"><b>💰 கட்டண அமைப்பு</b>
+    <div class="row"><div><label>மணிக்கு (₹)</label><input type="number" id="cRate" inputmode="decimal"></div><div><label>குறைந்தபட்சம் (₹)</label><input type="number" id="cMin" inputmode="decimal"></div></div>
+    <label>கணக்கிடும் முறை</label>
+    <select id="cMode"><option value="min">நிமிட கணக்கு (துல்லியம்)</option><option value="half">ஒவ்வொரு அரை மணிக்கு</option><option value="hour">ஒவ்வொரு மணிக்கு (முழு மணி)</option></select>
+    <label>கடை / தலைப்பு (பில்லில் வரும்)</label><input id="cShop">
+    <label>தொடர்பு எண் (பில்லில் வரும்)</label><input id="cContact" inputmode="numeric">
+    <button class="btn full" onclick="saveCfg()">சேமி</button></div>
+  <div class="card"><b>☁ Google Sheet ஒத்திசைவு</b>
+    <label>Apps Script Web App URL</label><input id="gas" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="acts"><button class="btn" onclick="saveUrl()">URL சேமி</button><button class="btn s" onclick="syncNow()">⟳ இப்போது ஒத்திசை</button></div>
+    <div class="hint">ஆப் திறக்கும்போதும், பதிவு சேமிக்கும்போதும், ஒவ்வொரு நிமிடமும் எல்லா மொபைலும் தானாக இணையும்.</div></div>
+  <div class="card"><b>💾 காப்பு</b>
+    <div class="acts"><button class="btn" onclick="exportJ()">JSON Export</button><button class="btn g" onclick="document.getElementById('imp').click()">JSON Import</button>
+    <input type="file" id="imp" accept=".json" style="display:none" onchange="importJ(this)"></div></div>
+</div>
+
+<div class="md" id="md"><div class="mb">
+  <h3 id="mt" style="margin:0 0 4px"></h3>
+  <div class="row"><div><label>பெயர்</label><input id="mn"></div><div><label>செல்</label><input id="mp" inputmode="numeric"></div></div>
+  <label>எடுத்த நேரம்</label><input type="datetime-local" id="ms" oninput="recalcM()">
+  <label>திருப்பிய நேரம்</label><input type="datetime-local" id="me" oninput="recalcM()">
+  <div class="hint" id="mInfo"></div>
+  <label>தொகை (₹) — தேவையென்றால் மாற்றலாம்</label><input type="number" id="ma" inputmode="decimal">
+  <label class="chk"><input type="checkbox" id="mpd"> பணம் பெற்றுக்கொண்டேன்</label>
+  <label>குறிப்பு</label><input id="mnote">
+  <div class="acts"><button class="btn s" onclick="saveM(true)">💬 சேமி & WhatsApp பில்</button><button class="btn" onclick="saveM(false)">சேமி</button><button class="btn g" onclick="closeM()">ரத்து</button></div>
+</div></div>
+
+<nav class="tabs">
+  <button class="on" onclick="tab(1,this)">🛒 வாடகை</button>
+  <button onclick="tab(2,this)">📋 பட்டியல்</button>
+  <button onclick="tab(3,this)">📊 ரிபோர்ட்</button>
+  <button onclick="tab(4,this)">⚙ அமைப்பு</button>
+</nav>
+
+<script>
+const K='rental_v1',DEFCFG={rate:15,mode:'min',min:0,shop:'தண்ணீர் வண்டி வாடகை',contact:''};
+let S=load(),syncT=null,RL=[],mid=null,mmode='edit',syncing=false,again=false;
+function load(){try{const d=JSON.parse(localStorage.getItem(K));if(d&&d.recs)return d}catch(e){}return{recs:[],cfg:Object.assign({},DEFCFG),cts:0,url:''}}
+function persist(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const live=()=>S.recs.filter(r=>!r.del);
+const dmy=ms=>{const d=new Date(ms);return pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+d.getFullYear()};
+const t12=ms=>{const d=new Date(ms);let h=d.getHours();const a=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(d.getMinutes())+' '+a};
+const dtm=ms=>dmy(ms)+' '+t12(ms);
+const ymd=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const loc=ms=>{const d=new Date(ms);return ymd(ms)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const ph=s=>String(s||'').replace(/\D/g,'').slice(-10);
+function dur(m){const h=Math.floor(m/60),mm=m%60;return(h?h+' மணி ':'')+((mm||!h)?mm+' நிமிடம்':'')}
+function calc(st,en){const c=S.cfg,rate=Number(c.rate)||0;const mins=Math.max(1,Math.ceil((en-st)/60000));let a;
+ if(c.mode=='hour')a=Math.ceil(mins/60)*rate;else if(c.mode=='half')a=Math.ceil(mins/30)*rate/2;else a=mins*rate/60;
+ return{mins,amt:Math.max(Math.ceil(a-1e-9),Number(c.min)||0)}}
+
+function tab(n,b){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));$('p'+n).classList.add('on');
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+ if(n==2)renderHist();if(n==3&&!$('rFrom').value)quick(0)}
+function renderAll(){renderActive();fillPhones();if($('p2').classList.contains('on'))renderHist()}
+
+function find(p){return live().filter(r=>r.phone==p).sort((a,b)=>b.st-a.st)[0]}
+function fillPhones(){const seen={};live().sort((a,b)=>b.st-a.st).forEach(r=>{if(!seen[r.phone])seen[r.phone]=r.name});
+ $('phl').innerHTML=Object.keys(seen).map(p=>`<option value="${p}">${esc(seen[p])}</option>`).join('')}
+function onPhone(){const p=ph($('phone').value);let h='';
+ if(p.length==10){const r=find(p);
+  if(r){const n=$('name');if(!n.value.trim()||n.dataset.auto=='1'){n.value=r.name;n.dataset.auto='1'}
+   const L=live().filter(x=>x.phone==p&&x.en),pend=L.filter(x=>!x.paid).reduce((s,x)=>s+x.amt,0);
+   h=`✅ பழைய வாடிக்கையாளர்: <b>${esc(r.name)}</b> • ${L.length} முறை`+(pend?` • <b style="color:var(--bad)">பாக்கி ${fmt(pend)}</b>`:'')}
+  else h='புதிய வாடிக்கையாளர்'}
+ $('phInfo').innerHTML=h}
+function startRental(){
+ const p=ph($('phone').value),nm=$('name').value.trim();
+ if(p.length!=10){alert('10 இலக்க செல் நம்பர் உள்ளிடவும்');return}
+ if(!nm){alert('பெயர் உள்ளிடவும்');return}
+ if(live().some(r=>r.phone==p&&!r.en)&&!confirm('இவருக்கு ஏற்கனவே ஒரு வாடகை நடப்பில் உள்ளது. இன்னொன்று சேர்க்கவா?'))return;
+ const now=Date.now();
+ S.recs.push({id:'t'+now,phone:p,name:nm,st:now,en:null,rate:Number(S.cfg.rate)||0,amt:0,mins:0,paid:false,note:$('note').value.trim(),ts:now});
+ persist();['phone','name','note'].forEach(i=>$(i).value='');$('name').dataset.auto='0';$('phInfo').innerHTML='';
+ renderAll();autoPush()}
+function renderActive(){const L=live().filter(r=>!r.en).sort((a,b)=>b.st-a.st);
+ $('act').innerHTML=L.length?L.map(r=>`<div class="card ac"><div class="top"><div><b>${esc(r.name)}</b>
+ <div class="t">📞 ${r.phone} • எடுத்தது ${dtm(r.st)}</div>${r.note?`<div class="t">${esc(r.note)}</div>`:''}</div><div class="rn" data-st="${r.st}"></div></div>
+ <div class="acts"><button class="btn s" onclick="openM('${r.id}','ret')">✔ திருப்பி கொடுத்தார்</button><button class="btn g" style="flex:0" onclick="openM('${r.id}','edit')">✏</button><button class="btn r" style="flex:0" onclick="del('${r.id}')">🗑</button></div></div>`).join(''):'<div class="empty">நடப்பில் வாடகை இல்லை</div>';tick()}
+function tick(){const n=Date.now();document.querySelectorAll('.rn').forEach(e=>{const st=+e.dataset.st,c=calc(st,n);e.innerHTML=`<b>${dur(Math.floor((n-st)/60000))}</b><div class="amt">${fmt(c.amt)}</div>`})}
+
+function openM(id,mode){const r=S.recs.find(x=>x.id==id);if(!r)return;mid=id;mmode=mode;
+ $('mt').textContent=mode=='ret'?'✔ வண்டி திருப்பி கொடுத்தது':'✏ திருத்து';
+ $('mn').value=r.name;$('mp').value=r.phone;$('ms').value=loc(r.st);$('me').value=r.en?loc(r.en):(mode=='ret'?loc(Date.now()):'');
+ $('mpd').checked=!!r.paid;$('mnote').value=r.note||'';$('ma').value=r.en?r.amt:'';
+ if(mode=='ret'||!r.en)recalcM();else $('mInfo').textContent=dur(r.mins)+' • ₹'+r.rate+'/மணி';
+ $('md').style.display='flex'}
+function closeM(){$('md').style.display='none';mid=null}
+function recalcM(){const st=new Date($('ms').value).getTime(),ev=$('me').value,en=ev?new Date(ev).getTime():0;
+ if(st&&en&&en>st){const c=calc(st,en);$('ma').value=c.amt;$('mInfo').textContent='கால அளவு: '+dur(c.mins)+' • ₹'+S.cfg.rate+'/மணி'}else $('mInfo').textContent=''}
+function saveM(send){
+ const st=new Date($('ms').value).getTime(),ev=$('me').value,en=ev?new Date(ev).getTime():null,p=ph($('mp').value),nm=$('mn').value.trim();
+ if(!nm||p.length!=10){alert('பெயர் மற்றும் 10 இலக்க செல் நம்பர் தேவை');return}
+ if(!st){alert('எடுத்த நேரம் தவறு');return}
+ if(en&&en<=st){alert('திருப்பிய நேரம், எடுத்த நேரத்துக்குப் பின் இருக்க வேண்டும்');return}
+ const r=S.recs.find(x=>x.id==mid);if(!r)return;const c=en?calc(st,en):{mins:0};
+ Object.assign(r,{name:nm,phone:p,st,en,mins:c.mins||0,amt:en?(parseFloat($('ma').value)||0):0,
+  rate:mmode=='ret'?(Number(S.cfg.rate)||0):r.rate,paid:en?$('mpd').checked:false,note:$('mnote').value.trim(),ts:Date.now()});
+ persist();closeM();renderAll();autoPush();
+ if(send){if(en)waBill(r);else alert('பில் அனுப்ப திருப்பிய நேரம் தேவை')}}
+function del(id){if(!confirm('நீக்கலாமா?'))return;S.recs=S.recs.map(r=>r.id==id?Object.assign({},r,{del:true,ts:Date.now()}):r);persist();renderAll();autoPush()}
+function togglePaid(id){const r=S.recs.find(x=>x.id==id);if(!r)return;r.paid=!r.paid;r.ts=Date.now();persist();renderAll();autoPush()}
+function waBill(r){const c=S.cfg;
+ const m=`*${c.shop}*\nவண்டி வாடகை பில்\n\nபெயர்: ${r.name}\nசெல்: ${r.phone}\nஎடுத்த நேரம்: ${dtm(r.st)}\nதிருப்பிய நேரம்: ${dtm(r.en)}\nமொத்த நேரம்: ${dur(r.mins)}\nகட்டணம்: ₹${r.rate}/மணி\n\n*${r.paid?'செலுத்திய தொகை':'செலுத்த வேண்டிய தொகை'}: ₹${r.amt}*${r.paid?'\nபணம் பெறப்பட்டது ✅':''}\n\nநன்றி 🙏${c.contact?'\nதொடர்புக்கு: '+c.contact:''}`;
+ window.open('https://wa.me/91'+r.phone+'?text='+encodeURIComponent(m),'_blank')}
+function waById(id){const r=S.recs.find(x=>x.id==id);if(r&&r.en)waBill(r)}
+
+function renderHist(){const d=$('hd').value,q=$('hq').value.toLowerCase(),u=$('hu').checked;
+ const L=live().filter(r=>r.en&&(!d||ymd(r.st)==d)&&(!q||(r.name+' '+r.phone).toLowerCase().includes(q))&&(!u||!r.paid)).sort((a,b)=>b.st-a.st);
+ $('hist').innerHTML=L.length?L.map(r=>`<div class="item"><div><b>${esc(r.name)}</b> • ${r.phone}
+ <div class="t">${dmy(r.st)} • ${t12(r.st)} → ${t12(r.en)} • ${dur(r.mins)}${r.note?' • '+esc(r.note):''}</div>
+ <button class="x" onclick="openM('${r.id}','edit')">✏ திருத்து</button><button class="x" onclick="waById('${r.id}')">💬 பில்</button><button class="x" onclick="togglePaid('${r.id}')">${r.paid?'↩ பாக்கி':'✔ பணம் பெற்றது'}</button><button class="x d" onclick="del('${r.id}')">🗑</button></div>
+ <div style="text-align:right"><b>${fmt(r.amt)}</b><div><span class="badge ${r.paid?'':'n'}">${r.paid?'பெற்றது':'பாக்கி'}</span></div></div></div>`).join(''):'<div class="empty">பதிவுகள் இல்லை</div>'}
+function clearF(){$('hd').value='';$('hq').value='';$('hu').checked=false;renderHist()}
+function quick(n){const e=Date.now(),s=e-n*864e5;$('rFrom').value=ymd(s);$('rTo').value=ymd(e);renderReport()}
+function renderReport(){const f=$('rFrom').value,t=$('rTo').value;
+ RL=live().filter(r=>r.en&&(!f||ymd(r.st)>=f)&&(!t||ymd(r.st)<=t)).sort((a,b)=>a.st-b.st);
+ const tot=RL.reduce((s,r)=>s+r.amt,0),got=RL.filter(r=>r.paid).reduce((s,r)=>s+r.amt,0),mn=RL.reduce((s,r)=>s+r.mins,0);
+ $('rep').innerHTML=`<div class="card"><h3 style="margin:0 0 4px">🛒 வாடகை அறிக்கை</h3><div class="hint">${f?dmy(new Date(f+'T00:00').getTime()):'ஆரம்பம்'} முதல் ${t?dmy(new Date(t+'T00:00').getTime()):'இன்று'} வரை</div>
+ <div class="sum"><div><small>வாடகை முறை</small><b>${RL.length}</b></div><div><small>மொத்த நேரம்</small><b>${dur(mn)}</b></div><div><small>மொத்த தொகை</small><b>${fmt(tot)}</b></div>
+ <div><small>பெற்றது</small><b style="color:var(--ok)">${fmt(got)}</b></div><div><small>பாக்கி</small><b style="color:var(--bad)">${fmt(tot-got)}</b></div><div><small>சராசரி/முறை</small><b>${RL.length?fmt(tot/RL.length):'—'}</b></div></div>
+ <div style="overflow-x:auto"><table><tr><th>தேதி</th><th>பெயர்</th><th>நேரம்</th><th class="n">தொகை</th><th>நிலை</th></tr>
+ ${RL.map(r=>`<tr><td>${dmy(r.st)}</td><td>${esc(r.name)}<br>${r.phone}</td><td>${t12(r.st)}–${t12(r.en)}<br>${dur(r.mins)}</td><td class="n">${fmt(r.amt)}</td><td>${r.paid?'பெற்றது':'பாக்கி'}</td></tr>`).join('')||'<tr><td colspan=5>பதிவுகள் இல்லை</td></tr>'}</table></div></div>`}
+function waReport(){renderReport();const tot=RL.reduce((s,r)=>s+r.amt,0),got=RL.filter(r=>r.paid).reduce((s,r)=>s+r.amt,0);
+ const m=`*வண்டி வாடகை அறிக்கை*\n${$('rFrom').value} முதல் ${$('rTo').value}\n\nமுறை: ${RL.length}\nமொத்தம்: ₹${tot}\nபெற்றது: ₹${got}\nபாக்கி: ₹${tot-got}\n\n`+RL.map(r=>`${dmy(r.st)} | ${r.name} | ${dur(r.mins)} | ₹${r.amt} | ${r.paid?'✔':'பாக்கி'}`).join('\n');
+ window.open('https://wa.me/?text='+encodeURIComponent(m),'_blank')}
+function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
+function csv(){const h='தேதி,பெயர்,செல்,எடுத்த நேரம்,திருப்பிய நேரம்,நிமிடம்,தொகை,பணம் பெற்றது,குறிப்பு\n';
+ dl('rental_'+ymd(Date.now())+'.csv','\ufeff'+h+live().filter(r=>r.en).sort((a,b)=>a.st-b.st).map(r=>[dmy(r.st),r.name,r.phone,t12(r.st),t12(r.en),r.mins,r.amt,r.paid?'ஆம்':'இல்லை',r.note||''].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')}
+function exportJ(){dl('rental_backup_'+ymd(Date.now())+'.json',JSON.stringify(S),'application/json')}
+function importJ(el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.recs)throw 0;
+ if(!confirm('தற்போதைய தரவு மாற்றப்படும். தொடரவா?'))return;d.recs.forEach(r=>r.ts=Date.now());d.cts=Date.now();S=d;persist();init();autoPush();alert('Import முடிந்தது')}catch(e){alert('தவறான கோப்பு')}};rd.readAsText(f);el.value=''}
+function fillCfg(){const c=S.cfg;$('cRate').value=c.rate;$('cMin').value=c.min;$('cMode').value=c.mode;$('cShop').value=c.shop;$('cContact').value=c.contact||''}
+function saveCfg(){S.cfg={rate:parseFloat($('cRate').value)||0,min:parseFloat($('cMin').value)||0,mode:$('cMode').value,shop:$('cShop').value.trim()||DEFCFG.shop,contact:$('cContact').value.trim()};
+ S.cts=Date.now();persist();autoPush();tick();alert('சேமிக்கப்பட்டது')}
+
+function setSync(t){$('sync').textContent=t}
+function saveUrl(){S.url=$('gas').value.trim();persist();setSync('URL சேமிக்கப்பட்டது');syncNow()}
+function autoPush(){if(!S.url)return;if(syncing){again=true;return}clearTimeout(syncT);syncT=setTimeout(()=>syncNow(),800)}
+async function syncNow(){
+ if(!S.url)return;if(syncing){again=true;return}
+ syncing=true;setSync('⏳ ஒத்திசைக்கிறது...');
+ try{
+  const r=await fetch(S.url+(S.url.includes('?')?'&':'?')+'action=load&t='+Date.now());
+  const j=await r.json();if(!j.ok)throw new Error('load');
+  const m={};(j.recs||[]).forEach(x=>m[x.id]=x);
+  const L={};S.recs.forEach(x=>L[x.id]=x);
+  const out=[],push=[];
+  new Set([...Object.keys(L),...Object.keys(m)]).forEach(id=>{const a=L[id],b=m[id];
+   if(a&&!b){out.push(a);push.push(a)}
+   else if(b&&!a){out.push(b)}
+   else if((a.ts||0)>(b.ts||0)){out.push(a);push.push(a)}
+   else out.push(b)});
+  S.recs=out;
+  let pushCfg=false;const sc=j.cts||0,lc=S.cts||0;
+  if(sc>lc&&j.cfg){S.cfg=Object.assign({},DEFCFG,j.cfg);S.cts=sc;fillCfg()}else if(lc>sc)pushCfg=true;
+  persist();renderAll();
+  if(push.length||pushCfg){
+   const p=await fetch(S.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'upsert',recs:push,cfg:pushCfg?S.cfg:null,cts:S.cts||0})});
+   const pj=await p.json();if(!pj.ok)throw new Error('push')}
+  setSync('✅ ஒத்திசைந்தது '+new Date().toLocaleTimeString('ta-IN',{hour:'2-digit',minute:'2-digit'}))
+ }catch(e){setSync('⚠ ஒத்திசைவு தோல்வி — தானாக மீண்டும் முயலும்')}
+ syncing=false;if(again){again=false;setTimeout(syncNow,500)}}
+
+function init(){S.cfg=Object.assign({},DEFCFG,S.cfg||{});$('gas').value=S.url||'';fillCfg();renderAll();setSync(S.url?'☁ ஒத்திசைவு தயார்':'உள்ளூர் சேமிப்பு')}
+init();
+setInterval(()=>{if(!document.hidden&&$('p1').classList.contains('on'))tick()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('online',()=>syncNow());
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
+syncNow();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>
